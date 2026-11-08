@@ -7,7 +7,7 @@ Julien (le père, développeur autodidacte) définit les besoins dans une conver
 
 - Repo : `https://github.com/L1N3JUM0/revision-brevet`
 - Site : `https://l1n3jum0.github.io/revision-brevet/` (GitHub Pages, branche `main`, racine)
-- Matières : Maths, Sciences (SVT, Physique-Chimie, Techno), Histoire, Géographie, EMC ; puis Français
+- Matières : Maths, Sciences (SVT, Physique-Chimie, Techno), Histoire, Géographie, EMC, Français
 - Langue : **tout le contenu visible est en français**
 
 ## Principes non négociables
@@ -230,6 +230,19 @@ Les points 1 à 8 et 12 sont prioritaires avant jeudi soir. Les points 9 à 11 p
 - **Situation pratique** (mode `redige`, format du sujet de référence) : `emc/situations/<fichier>.js` = `fabriquerSituations([...])`. Ordre : définir (1 à 2 phrases) → analyser la situation (1 à 2 phrases) → identifier et définir un principe ou une valeur (1 à 2 phrases) → expliquer avec deux exemples (au moins 4 phrases) → texte argumenté de 8 à 10 lignes, anonyme (checklist dédiée).
 - Les situations sont inventées et le disent (« Situation inventée pour l'entraînement ») ; les textes officiels (DDHC 1789, lois de 1881, 1901, 1905, 2004, Constitution) sont cités exactement avec leur source. Un texte de synthèse rédigé par nous est signalé comme tel.
 
+## Français (programme de 3e, brevet 2027)
+
+- Programme : celui du cycle 4 de 2015 révisé en 2020 (le nouveau programme du BO du 5 mars 2026 n'arrive en 3e qu'en 2028). Cinq entrées : se raconter, dénoncer les travers de la société, visions poétiques du monde, agir dans la cité, progrès et rêves scientifiques (`francais/donnees/programme.js`). **Aucune liste nationale d'œuvres** : les fiches présentent des œuvres très étudiées.
+- Structure : `francais/chapitres.js` (16 chapitres, 5 thèmes, `redigeInfo` = libellé propre du mode rédigé de chaque chapitre), `index.html`, `chapitre.html`, `controle.html` (sans calculatrice, dictée décochée par défaut), `bibliotheque.html` (fiches œuvres, auteurs, citations, plans de rédaction, filtre par entrée).
+- **Moteur de langue** (`francais/langue/`, sans DOM) :
+  - `conjugaison.js` : 9 temps ; irréguliers écrits en tables, réguliers par modèles (-cer, -ger, e/è, é/è, -eler/-eter, -oyer). Contrôlé par la table de référence `REFERENCE_CONJUGAISON` des tests. Tout nouveau verbe irrégulier va dans `IRR` ou `DERIVES`.
+  - `phrases.js` : rend un gabarit de passage (`{S}`, `{P}`, `{V:inf|neg=pas|s=3pf|aux=avoir}`, `{A:adj}`, `{D:nom|dist}`, `{O}`, `{I}`, `{T}`, `{R}`) pour un acteur (personne, genre, groupe nominal) et un système de temps (présent, passé simple + imparfait, passé composé + imparfait, futur). Élisions et majuscules automatiques. `lexique.js` : formes écrites à la main des adjectifs et des noms.
+  - `scenes.js` : 28 passages thématiques (choisirSelonTheme). Une scène doit se lire correctement à toutes les personnes et dans tous ses systèmes (`systemes`, `futur: true`).
+- Exercices générés à partir du moteur : réécriture (la correction liste chaque modification et sa règle ; « leurs cœurs » accepté comme « leur cœur » avec `dist`), accords, chasse aux fautes (fautes glissées connues : homophones, accords, participes, -er/-é), dictée lue par la synthèse vocale du navigateur (`ui/dictee.js`, aucune API extérieure ; ponctuation dite, groupes de souffle).
+- Nouveaux types de réponse (`core/answer.js`) : `texte-long` (comparaison mot à mot `core/texte.js` : accents comptés, ponctuation et majuscules ignorées, « œ » = « oe » ; `variantes`, `prerempli`) et `fautes` (`exo.mots`, `exo.ponct`, `exo.reponse` = indices, `exo.corrections`). `texte-court` + `strict: true` : accents comptés. `saisieCorrecte(exo)` donne la saisie juste (tests).
+- Banques au format des sciences (`fabriquer`), `discipline: 'francais'`. Culture : `francais/donnees/` (`oeuvres.js`, `auteurs.js`, `citations.js`, `sujets-reflexion.js`, `sujets-imagination.js`). **Citations recopiées exactement** ; n'ajouter que des faits et des citations sûrs.
+- Modes rédigés (`francais/redige/`) : lire un texte (Dumas du sujet de référence, Hugo, Rimbaud, réponses modèles), préparer une rédaction de réflexion (analyse, arguments, introduction, paragraphe, conclusion), préparer un sujet d'imagination (analyse, plan, début). `sujet.enTete` affiche le sujet au-dessus de chaque question.
+
 ## Sciences (Physique-Chimie, SVT, Technologie)
 
 - Structure : `sciences/chapitres.js` (registre, `theme` : `pc`, `svt`, `techno`), `sciences/index.html`, `sciences/chapitre.html` et `sciences/controle.html` (calculatrice autorisée, comme au brevet).
@@ -279,5 +292,5 @@ Les points 1 à 8 et 12 sont prioritaires avant jeudi soir. Les points 9 à 11 p
 1. Maths V1 (ci-dessus)
 2. Physique-Chimie, SVT, Techno
 3. Histoire-Géo et EMC (repères chronologiques, frise, cartes)
-4. Français (grammaire, conjugaison, figures de style, dictée)
+4. Français (fait : langue, réécriture, dictée, lecture, rédaction, culture)
 5. Brevet blanc multi-matières

@@ -63,10 +63,11 @@
       <span class="corps"><strong>EMC</strong><span class="doux petit">Principes, citoyenneté, situations pratiques</span></span>
       <span class="chevron">›</span>
     </a>
-    <div class="carte carte-lien inactive matiere-francais">
+    <a class="carte carte-lien matiere-francais" href="francais/index.html">
       <span class="pastille">📚</span>
-      <span class="corps"><strong>Français</strong><span class="doux petit">Bientôt</span></span>
-    </div>
+      <span class="corps"><strong>Français</strong><span class="doux petit">Réécriture, dictée, rédaction, œuvres</span></span>
+      <span class="chevron">›</span>
+    </a>
 
     <section id="section-faibles" class="cache">
       <h2 style="margin-top: 24px;">Mes points faibles</h2>
@@ -87,6 +88,7 @@
     import { CHAPITRES as CH_SCIENCES } from './sciences/chapitres.js';
     import { CHAPITRES as CH_GEO } from './geographie/chapitres.js';
     import { CHAPITRES as CH_EMC } from './emc/chapitres.js';
+    import { CHAPITRES as CH_FR } from './francais/chapitres.js';
 
     // Chapitres de toutes les matières, avec leur dossier (pour les points faibles)
     const CHAPITRES = [
@@ -94,7 +96,8 @@
       ...CH_SCIENCES.map(c => ({ ...c, dossier: 'sciences', classe: 'matiere-sciences' })),
       ...CH_HISTOIRE.map(c => ({ ...c, dossier: 'histoire', classe: 'matiere-histoire' })),
       ...CH_GEO.map(c => ({ ...c, dossier: 'geographie', classe: 'matiere-geographie' })),
-      ...CH_EMC.map(c => ({ ...c, dossier: 'emc', classe: 'matiere-emc' }))
+      ...CH_EMC.map(c => ({ ...c, dossier: 'emc', classe: 'matiere-emc' })),
+      ...CH_FR.map(c => ({ ...c, dossier: 'francais', classe: 'matiere-francais' }))
     ];
     import { $, esc } from './assets/js/ui/dom.js';
 

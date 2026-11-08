@@ -3,7 +3,7 @@
 import { creerRng } from '../assets/js/core/rng.js';
 import { tirerContexte } from '../assets/js/core/contexts.js';
 import {
-  verifier, formaterReponse, lireNombre, lireFraction, lireDuree, lirePoint, fmt, pgcd
+  verifier, formaterReponse, saisieCorrecte, lireNombre, lireFraction, lireDuree, lirePoint, fmt, pgcd
 } from '../assets/js/core/answer.js';
 
 // Profils de test : pack Anna, « peu importe » sans thème, et deux profils avec les nouveaux thèmes.
@@ -18,7 +18,7 @@ export const PROFILS_TEST = [
 // Texte visible d'un morceau de HTML (les espaces fines des milliers sont conservées)
 const sansBalises = html => html.replace(/<[^>]+>/g, '').replace(/[ \t\n\r]+/g, ' ');
 
-const TYPES = ['nombre', 'fraction', 'qcm', 'duree', 'point', 'texte-court', 'ordre'];
+const TYPES = ['nombre', 'fraction', 'qcm', 'duree', 'point', 'texte-court', 'ordre', 'texte-long', 'fautes'];
 const BORNE = 1e6;
 
 // Recalcule une expression affichée (− × ÷, virgule) indépendamment du générateur
@@ -132,7 +132,7 @@ export function testerGenerateur(gen, n = 1000, graine = 12345) {
       }
 
       // La vérification accepte la bonne réponse, sous plusieurs écritures
-      const saisies = [formaterReponse(exo)];
+      const saisies = [saisieCorrecte(exo)];
       if (exo.type === 'nombre') {
         saisies.push(String(exo.reponse), String(exo.reponse).replace('.', ','), ` ${String(exo.reponse)} `);
       }
@@ -162,6 +162,21 @@ export function testerGenerateur(gen, n = 1000, graine = 12345) {
         else if (verifier(exo, exo.reponse.slice().reverse().join(',')).correct) signaler(i, exo, 'un ordre inversé est accepté');
       }
       if (exo.type === 'qcm' && new Set(exo.choix.map(String)).size !== exo.choix.length) signaler(i, exo, 'choix de QCM en double');
+      if (exo.type === 'qcm' && exo.choix.length < 2) signaler(i, exo, 'QCM avec moins de deux choix');
+      if (exo.type === 'texte-long') {
+        // Réécriture : le passage de départ (pré-rempli) doit être refusé ; variantes acceptées
+        if (exo.prerempli !== undefined && verifier(exo, exo.prerempli).correct) signaler(i, exo, 'le passage non modifié est accepté');
+        for (const v of exo.variantes || []) if (!verifier(exo, v).correct) signaler(i, exo, 'variante refusée : ' + v);
+        // Une faute d'accent est refusée
+        const abime = exo.reponse.replace(/[éèê]/, 'e');
+        if (abime !== exo.reponse && verifier(exo, abime).correct) signaler(i, exo, 'une faute d\'accent est acceptée');
+      }
+      if (exo.type === 'fautes') {
+        if (!Array.isArray(exo.mots) || !exo.reponse.length) signaler(i, exo, 'chasse aux fautes vide');
+        for (const k of exo.reponse) if (!exo.corrections?.[k] || exo.corrections[k] === exo.mots[k]) signaler(i, exo, 'faute sans correction');
+        const faux = [...exo.reponse.slice(1), exo.reponse[0] === 0 ? 1 : 0].join(',');
+        if (verifier(exo, faux).correct && faux !== exo.reponse.join(',')) signaler(i, exo, 'une mauvaise sélection est acceptée');
+      }
       if (exo.type === 'fraction') {
         const { n: fn, d: fd } = exo.reponse;
         if (verifier(exo, `${fn + 1}/${fd}`).correct) signaler(i, exo, 'une mauvaise fraction est acceptée');
@@ -429,4 +444,143 @@ export function testerImages(images, exoImage, fichierExiste) {
     }
   }
   return cas;
+}
+
+
+// ---------- Français ----------
+
+// Table de référence écrite à la main (Bescherelle) : le moteur de conjugaison doit la redonner exactement
+export const REFERENCE_CONJUGAISON = [
+  ['être', 'present', 'suis es est sommes êtes sont'],
+  ['avoir', 'passe-simple', 'eus eus eut eûmes eûtes eurent'],
+  ['aller', 'futur', 'irai iras ira irons irez iront'],
+  ['aller', 'subjonctif', 'aille ailles aille allions alliez aillent'],
+  ['faire', 'present', 'fais fais fait faisons faites font'],
+  ['faire', 'subjonctif', 'fasse fasses fasse fassions fassiez fassent'],
+  ['dire', 'present', 'dis dis dit disons dites disent'],
+  ['finir', 'passe-simple', 'finis finis finit finîmes finîtes finirent'],
+  ['finir', 'imparfait', 'finissais finissais finissait finissions finissiez finissaient'],
+  ['manger', 'imparfait', 'mangeais mangeais mangeait mangions mangiez mangeaient'],
+  ['manger', 'passe-simple', 'mangeai mangeas mangea mangeâmes mangeâtes mangèrent'],
+  ['commencer', 'present', 'commence commences commence commençons commencez commencent'],
+  ['lever', 'present', 'lève lèves lève levons levez lèvent'],
+  ['lever', 'futur', 'lèverai lèveras lèvera lèverons lèverez lèveront'],
+  ['espérer', 'present', 'espère espères espère espérons espérez espèrent'],
+  ['appeler', 'present', 'appelle appelles appelle appelons appelez appellent'],
+  ['jeter', 'futur', 'jetterai jetteras jettera jetterons jetterez jetteront'],
+  ['acheter', 'present', 'achète achètes achète achetons achetez achètent'],
+  ['nettoyer', 'futur', 'nettoierai nettoieras nettoiera nettoierons nettoierez nettoieront'],
+  ['envoyer', 'futur', 'enverrai enverras enverra enverrons enverrez enverront'],
+  ['venir', 'passe-simple', 'vins vins vint vînmes vîntes vinrent'],
+  ['venir', 'subjonctif', 'vienne viennes vienne venions veniez viennent'],
+  ['tenir', 'futur', 'tiendrai tiendras tiendra tiendrons tiendrez tiendront'],
+  ['prendre', 'present', 'prends prends prend prenons prenez prennent'],
+  ['prendre', 'passe-simple', 'pris pris prit prîmes prîtes prirent'],
+  ['comprendre', 'subjonctif', 'comprenne comprennes comprenne comprenions compreniez comprennent'],
+  ['mettre', 'passe-simple', 'mis mis mit mîmes mîtes mirent'],
+  ['voir', 'futur', 'verrai verras verra verrons verrez verront'],
+  ['voir', 'subjonctif', 'voie voies voie voyions voyiez voient'],
+  ['pouvoir', 'present', 'peux peux peut pouvons pouvez peuvent'],
+  ['pouvoir', 'subjonctif', 'puisse puisses puisse puissions puissiez puissent'],
+  ['vouloir', 'subjonctif', 'veuille veuilles veuille voulions vouliez veuillent'],
+  ['devoir', 'present', 'dois dois doit devons devez doivent'],
+  ['savoir', 'imparfait', 'savais savais savait savions saviez savaient'],
+  ['savoir', 'subjonctif', 'sache saches sache sachions sachiez sachent'],
+  ['partir', 'present', 'pars pars part partons partez partent'],
+  ['dormir', 'present', 'dors dors dort dormons dormez dorment'],
+  ['servir', 'present', 'sers sers sert servons servez servent'],
+  ['courir', 'futur', 'courrai courras courra courrons courrez courront'],
+  ['écrire', 'passe-simple', 'écrivis écrivis écrivit écrivîmes écrivîtes écrivirent'],
+  ['décrire', 'present', 'décris décris décrit décrivons décrivez décrivent'],
+  ['lire', 'passe-simple', 'lus lus lut lûmes lûtes lurent'],
+  ['recevoir', 'present', 'reçois reçois reçoit recevons recevez reçoivent'],
+  ['apercevoir', 'passe-simple', 'aperçus aperçus aperçut aperçûmes aperçûtes aperçurent'],
+  ['croire', 'imparfait', 'croyais croyais croyait croyions croyiez croyaient'],
+  ['boire', 'present', 'bois bois boit buvons buvez boivent'],
+  ['vivre', 'passe-simple', 'vécus vécus vécut vécûmes vécûtes vécurent'],
+  ['suivre', 'present', 'suis suis suit suivons suivez suivent'],
+  ['mourir', 'present', 'meurs meurs meurt mourons mourez meurent'],
+  ['naître', 'passe-simple', 'naquis naquis naquit naquîmes naquîtes naquirent'],
+  ['asseoir', 'passe-simple', 'assis assis assit assîmes assîtes assirent'],
+  ['asseoir', 'present', 'assieds assieds assied asseyons asseyez asseyent'],
+  ['rire', 'imparfait', 'riais riais riait riions riiez riaient'],
+  ['craindre', 'present', 'crains crains craint craignons craignez craignent'],
+  ['peindre', 'passe-simple', 'peignis peignis peignit peignîmes peignîtes peignirent'],
+  ['conduire', 'passe-simple', 'conduisis conduisis conduisit conduisîmes conduisîtes conduisirent'],
+  ['ouvrir', 'present', 'ouvre ouvres ouvre ouvrons ouvrez ouvrent'],
+  ['connaître', 'present', 'connais connais connaît connaissons connaissez connaissent'],
+  ['rendre', 'present', 'rends rends rend rendons rendez rendent'],
+  ['interrompre', 'present', 'interromps interromps interrompt interrompons interrompez interrompent'],
+  ['fuir', 'present', 'fuis fuis fuit fuyons fuyez fuient'],
+  ['cueillir', 'futur', 'cueillerai cueilleras cueillera cueillerons cueillerez cueilleront'],
+  ['vaincre', 'present', 'vaincs vaincs vainc vainquons vainquez vainquent'],
+  ['être', 'conditionnel', 'serais serais serait serions seriez seraient'],
+  ['avoir', 'subjonctif', 'aie aies ait ayons ayez aient']
+];
+
+export function testerConjugaison(conjuguer, accorderParticipe) {
+  const cas = REFERENCE_CONJUGAISON.map(([inf, temps, attendu]) => {
+    let obtenu;
+    try { obtenu = [0, 1, 2, 3, 4, 5].map(p => conjuguer(inf, temps, p)).join(' '); } catch (e) { obtenu = e.message; }
+    return { nom: `${inf} · ${temps}`, obtenu, attendu, ok: obtenu === attendu };
+  });
+  const composes = [
+    ['partir', 'passe-compose', 5, { genre: 'f' }, 'sont parties'],
+    ['tomber', 'plus-que-parfait', 2, { genre: 'f' }, 'était tombée'],
+    ['asseoir', 'passe-compose', 5, { genre: 'm', pronominal: true }, 'sont assis'],
+    ['asseoir', 'passe-compose', 2, { genre: 'f', pronominal: true }, 'est assise'],
+    ['voir', 'passe-compose', 5, { genre: 'f' }, 'ont vu'],
+    ['naître', 'passe-compose', 0, { genre: 'f' }, 'suis née'],
+    ['finir', 'futur-anterieur', 3, {}, 'aurons fini']
+  ];
+  for (const [inf, t, p, o, attendu] of composes) {
+    const obtenu = conjuguer(inf, t, p, o);
+    cas.push({ nom: `${inf} · ${t} · ${p}`, obtenu, attendu, ok: obtenu === attendu });
+  }
+  cas.push({ nom: 'participe « dû » au féminin', obtenu: accorderParticipe('dû', 'f', 's'), attendu: 'due', ok: accorderParticipe('dû', 'f', 's') === 'due' });
+  return cas;
+}
+
+// Moteur de phrases : élisions, possessifs, accords sur des cas écrits à la main
+export function testerPhrases(rendre) {
+  const cas = [
+    ['{S} {V:s\'asseoir}, {A:sombre} et {A:menaçant}, devant {D:bureau}.', { p: 5, genre: 'f' }, 'passe', 'Elles s\'assirent, sombres et menaçantes, devant leur bureau.'],
+    ['{S} {V:s\'asseoir}, {A:sombre} et {A:menaçant}, devant {D:bureau}.', { p: 0, genre: 'm' }, 'passe', 'Je m\'assis, sombre et menaçant, devant mon bureau.'],
+    ['{S} {V:entrer} dans {D:arrivée}.', { p: 2, genre: 'f' }, 'pc', 'Elle est entrée dans son arrivée.'],
+    ['{S} {V:ouvrir} la porte.', { p: 0, genre: 'f' }, 'present', 'J\'ouvre la porte.'],
+    ['{S} {V:baisser|neg=pas} les bras.', { p: 5, genre: 'm' }, 'pc', 'Ils n\'ont pas baissé les bras.'],
+    ['Dès que {S} {V:apercevoir} {D:amis}, {P} {V:courir}.', { p: 2, genre: 'm', gn: 'Hugo' }, 'passe', 'Dès que Hugo aperçut ses amis, il courut.'],
+    ['L\'histoire {V2:réussir|s=3sf} à {O} surprendre.', { p: 2, genre: 'f' }, 'passe', 'L\'histoire réussissait à la surprendre.'],
+    ['Lorsque {P} {V:arriver}, {P} {V:sourire}.', { p: 5, genre: 'f' }, 'present', 'Lorsqu\'elles arrivent, elles sourient.']
+  ];
+  return cas.map(([g, a, sys, attendu]) => {
+    let obtenu;
+    try { obtenu = rendre(g, a, sys).texte; } catch (e) { obtenu = e.message; }
+    return { nom: g, obtenu, attendu, ok: obtenu === attendu };
+  });
+}
+
+// Comparaison de textes (réécriture, dictée) : accents comptés, ponctuation et majuscules ignorées
+export function testerComparaison(verifier) {
+  const exo = { type: 'texte-long', reponse: 'Elles s\'assirent, sombres et menaçantes, devant leur cœur.', variantes: ['Elles s\'assirent, sombres et menaçantes, devant leurs cœurs.'] };
+  const cas = [
+    ['texte exact', 'Elles s\'assirent, sombres et menaçantes, devant leur cœur.', true],
+    ['sans ponctuation ni majuscule', 'elles s\'assirent sombres et menaçantes devant leur cœur', true],
+    ['apostrophe courbe et « oe »', 'Elles s’assirent, sombres et menaçantes, devant leur coeur.', true],
+    ['variante acceptée', 'Elles s\'assirent, sombres et menaçantes, devant leurs cœurs.', true],
+    ['accent oublié', 'Elles s\'assirent, sombres et menacantes, devant leur cœur.', false],
+    ['mot oublié', 'Elles s\'assirent, sombres menaçantes, devant leur cœur.', false],
+    ['mélange des variantes refusé', 'Elles s\'assirent, sombres et menaçantes, devant leur cœurs.', false]
+  ];
+  return cas.map(([nom, saisie, attendu]) => {
+    const obtenu = verifier(exo, saisie).correct;
+    return { nom, obtenu, attendu, ok: obtenu === attendu };
+  });
+}
+
+// Identifiants de chapitres uniques sur tout le site (les statistiques sont rangées par identifiant)
+export function testerIdentifiants(listes) {
+  const tous = listes.flat().map(c => c.id);
+  const doublons = tous.filter((x, i) => tous.indexOf(x) !== i);
+  return [{ nom: `${tous.length} chapitres, identifiants uniques`, obtenu: doublons.join(', ') || 'ok', attendu: 'ok', ok: !doublons.length }];
 }

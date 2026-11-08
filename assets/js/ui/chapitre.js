@@ -14,6 +14,7 @@ import { brancherAnimation, htmlAnimation } from './animation.js';
 const NOMS_NIVEAUX = ['Facile', 'Moyen', 'Type brevet'];
 
 // redige : { libelle, emoji, description } du mode « exercice rédigé » de la matière (étude de document, situation pratique…)
+// Un chapitre peut avoir le sien (entree.redigeInfo), comme en français.
 export async function demarrerChapitre({ app, trouverChapitre, urlMatiere, nomMatiere, calculatrice = true, redige = null }) {
   const params = new URLSearchParams(location.search);
   const id = params.get('c');
@@ -41,7 +42,7 @@ export async function demarrerChapitre({ app, trouverChapitre, urlMatiere, nomMa
   const graine = graineDepuisUrl() ?? graineAleatoire();
   const rng = creerRng(graine);
   const urlChap = m => `chapitre.html?c=${encodeURIComponent(gen.id)}${m ? `&mode=${m}` : ''}`;
-  const ctx = { app, gen, rng, urlChap, urlMatiere, graine, calculatrice, entree, params, redige: entree.redige ? redige : null };
+  const ctx = { app, gen, rng, urlChap, urlMatiere, graine, calculatrice, entree, params, redige: entree.redige ? (entree.redigeInfo || redige) : null };
 
   if (mode === 'cours') ecranCours(ctx);
   else if (mode === 'approfondir' && entree.approfondir) (await import('./approfondir.js')).ecranApprofondir(ctx);
@@ -214,7 +215,7 @@ function ecranSession({ app, gen, rng, urlChap, graine, calculatrice }, mode) {
     const aide = $('#aide', zone);
     if (!res.verif.valide) {
       aide.textContent = res.verif.message;
-      secousse($('#champ', zone) || $('#qcm', zone) || $('#ordre', zone));
+      secousse($('#champ', zone) || $('#qcm', zone) || $('#ordre', zone) || $('#fautes', zone));
       return;
     }
     enAttente = true;
@@ -225,7 +226,13 @@ function ecranSession({ app, gen, rng, urlChap, graine, calculatrice }, mode) {
       champ.classList.add(res.correct ? 'ok' : 'ko');
       champ.blur(); // referme le clavier pour laisser voir la correction
     }
-    zone.querySelectorAll('.touches button, .qcm button, .ordre button, #ordre-effacer').forEach(b => { b.disabled = true; });
+    zone.querySelectorAll('.touches button, .qcm button, .ordre button, #ordre-effacer, .fautes button').forEach(b => { b.disabled = true; });
+    // Chasse aux fautes : fautes trouvées en vert, oubliées en orange, mots justes touchés en rouge
+    zone.querySelectorAll('.fautes button').forEach(b => {
+      const i = Number(b.dataset.i), faute = exo.reponse.includes(i), touche = b.classList.contains('choisi');
+      if (faute) b.classList.add(touche ? 'bonne' : 'manquee');
+      else if (touche) b.classList.add('fausse');
+    });
     // QCM : la bonne réponse en vert, le mauvais choix en rouge
     zone.querySelectorAll('.qcm button').forEach(b => {
       if (b.dataset.valeur === String(exo.reponse)) b.classList.add('bonne');
@@ -257,7 +264,7 @@ function ecranSession({ app, gen, rng, urlChap, graine, calculatrice }, mode) {
       html = `
         <div class="retour faux">
           <div class="titre-retour">${res.verif.presque ? 'Presque !' : esc(res.message)}</div>
-          <p>La bonne réponse : <strong>${esc(formaterReponse(exo))}${unite}</strong></p>
+          ${exo.type === 'texte-long' ? '' : `<p>La bonne réponse : <strong>${esc(formaterReponse(exo))}${unite}</strong></p>`}
           ${res.verif.erreur ? `<div class="erreur-probable">💡 ${res.verif.erreur}</div>` : ''}
           ${exo.etapes?.length ? `<strong>Correction</strong><ol class="etapes">${exo.etapes.map(e => `<li>${e}</li>`).join('')}</ol>` : ''}
           ${exo.redaction ? `<strong>Rédaction modèle</strong><div class="redaction">${exo.redaction}</div>` : ''}

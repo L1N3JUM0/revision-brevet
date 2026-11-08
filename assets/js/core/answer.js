@@ -1,4 +1,5 @@
 // Saisie et vérification des réponses, formatage des nombres à la française.
+import { comparerTextes, texteSurligne, listeErreurs } from './texte.js';
 
 const MOINS = '−'; // signe moins typographique « − »
 const ESPACE_FINE = ' ';
@@ -155,8 +156,17 @@ const AIDE_SAISIE = {
   point: 'Écris des coordonnées, par exemple (3 ; −2).',
   qcm: 'Choisis une réponse.',
   'texte-court': 'Écris ta réponse.',
+  'texte-long': 'Écris ton texte.',
+  fautes: 'Touche au moins un mot.',
   ordre: 'Touche tous les éléments, dans l\'ordre.'
 };
+
+const escHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Texte court « strict » (orthographe) : les accents comptent, pas les majuscules ni le point final
+export function normaliserStrict(s) {
+  return String(s ?? '').trim().toLowerCase().replace(/[’']/g, '\'').replace(/\s+/g, ' ').replace(/[.!?;:]+$/g, '').trim();
+}
 
 // Lit la saisie selon le type d'exercice. Renvoie la valeur ou null.
 export function lire(exo, saisie) {
@@ -175,9 +185,22 @@ export function lire(exo, saisie) {
       const t = String(saisie ?? '').trim();
       return t ? t : null;
     }
+    case 'texte-long': {
+      const t = String(saisie ?? '').trim();
+      return t ? t : null;
+    }
+    case 'fautes': return lireFautes(exo, saisie);
     case 'ordre': return lireOrdre(exo, saisie);
     default: return null;
   }
+}
+
+// Chasse aux fautes : « 3,7 » (indices des mots touchés). Renvoie un tableau trié, ou null si rien n'est touché.
+export function lireFautes(exo, saisie) {
+  const s = String(saisie ?? '').trim();
+  if (!/^\d+(\s*,\s*\d+)*$/.test(s)) return null;
+  const indices = [...new Set(s.split(',').map(Number))].sort((x, y) => x - y);
+  return indices.every(i => i < exo.mots.length) ? indices : null;
 }
 
 // Ordre : « 2,0,3,1 » (indices des éléments dans l'ordre choisi) ou « A → B → C » (libellés).
@@ -207,8 +230,11 @@ function egalite(exo, valeur) {
     case 'qcm': return valeur === String(r);
     case 'texte-court': {
       const attendues = Array.isArray(r) ? r : [r];
-      return attendues.some(a => normaliserTexte(a) === normaliserTexte(valeur));
+      const norme = exo.strict ? normaliserStrict : normaliserTexte;
+      return attendues.some(a => norme(a) === norme(valeur));
     }
+    case 'texte-long': return meilleureComparaison(exo, valeur).erreurs === 0;
+    case 'fautes': return valeur.length === r.length && valeur.every((v, k) => v === r[k]);
     case 'ordre': return valeur.every((v, k) => v === r[k]);
     default: return false;
   }
@@ -221,11 +247,45 @@ function egalite(exo, valeur) {
  *  - presque : juste mais pas sous la forme demandée (fraction non simplifiée)
  *  - erreur : message d'erreur probable fourni par le générateur
  */
+// Texte long : comparaison avec la réponse et ses variantes acceptées (leur cœur / leurs cœurs)
+function meilleureComparaison(exo, valeur) {
+  const textes = [exo.reponse, ...(exo.variantes || [])];
+  let meilleur = null;
+  for (const t of textes) {
+    const c = comparerTextes(t, valeur);
+    if (!meilleur || c.erreurs < meilleur.c.erreurs) meilleur = { t, c };
+  }
+  return { ...meilleur.c, texte: meilleur.t, comparaison: meilleur.c };
+}
+
+function verifierTexteLong(exo, valeur) {
+  const m = meilleureComparaison(exo, valeur);
+  if (m.erreurs === 0) return { valide: true, correct: true, presque: false, valeur, erreurs: 0 };
+  const items = listeErreurs(m.comparaison, escHtml);
+  const erreur = `<strong>${m.erreurs} erreur${m.erreurs > 1 ? 's' : ''}</strong> : ${items.join(' · ')}`
+    + `<div class="texte-corrige">${texteSurligne(m.texte, m.comparaison, escHtml)}</div>`;
+  return { valide: true, correct: false, presque: m.erreurs === 1, valeur, erreur, erreurs: m.erreurs };
+}
+
+function verifierFautes(exo, valeur) {
+  const r = exo.reponse;
+  const trouvees = valeur.filter(i => r.includes(i));
+  const fausses = valeur.filter(i => !r.includes(i));
+  const manquees = r.filter(i => !valeur.includes(i));
+  if (!fausses.length && !manquees.length) return { valide: true, correct: true, presque: false, valeur };
+  const morceaux = [`Tu as trouvé <strong>${trouvees.length} faute${trouvees.length > 1 ? 's' : ''} sur ${r.length}</strong>.`];
+  if (manquees.length) morceaux.push(`Oubliée${manquees.length > 1 ? 's' : ''} : ${manquees.map(i => `« ${escHtml(exo.mots[i])} »`).join(', ')}.`);
+  if (fausses.length) morceaux.push(`${fausses.length > 1 ? 'Ces mots étaient justes' : 'Ce mot était juste'} : ${fausses.map(i => `« ${escHtml(exo.mots[i])} »`).join(', ')}.`);
+  return { valide: true, correct: false, presque: !fausses.length && manquees.length === 1 && r.length > 1, valeur, erreur: morceaux.join(' ') };
+}
+
 export function verifier(exo, saisie) {
   const valeur = lire(exo, saisie);
   if (valeur === null) {
     return { valide: false, correct: false, message: AIDE_SAISIE[exo.type] || 'Réponse illisible.' };
   }
+  if (exo.type === 'texte-long') return verifierTexteLong(exo, valeur);
+  if (exo.type === 'fautes') return verifierFautes(exo, valeur);
   let correct = egalite(exo, valeur);
 
   if (correct && exo.type === 'fraction' && exo.simplifiee) {
@@ -265,6 +325,28 @@ export function formaterReponse(exo) {
     case 'point': return `(${fmt(r.x)} ; ${fmt(r.y)})`;
     case 'texte-court': return Array.isArray(r) ? r[0] : String(r);
     case 'ordre': return r.map(i => exo.items[i]).join(' → ');
+    case 'texte-long': return r;
+    case 'fautes': return r.map(i => `${exo.mots[i]} → ${exo.corrections[i]}`).join(' ; ');
     default: return String(r);
   }
+}
+
+// Saisie qui donne la bonne réponse (tests, et réaffichage)
+export function saisieCorrecte(exo) {
+  if (exo.type === 'fautes') return exo.reponse.join(',');
+  if (exo.type === 'ordre') return exo.reponse.join(',');
+  return formaterReponse(exo);
+}
+
+// Saisie de l'élève sous forme lisible (correction du contrôle blanc)
+export function formaterSaisie(exo, saisie) {
+  if (exo.type === 'ordre') {
+    const indices = lireOrdre(exo, saisie);
+    return indices ? indices.map(i => exo.items[i]).join(' → ') : saisie;
+  }
+  if (exo.type === 'fautes') {
+    const indices = lireFautes(exo, saisie);
+    return indices ? indices.map(i => exo.mots[i]).join(', ') : saisie;
+  }
+  return saisie;
 }

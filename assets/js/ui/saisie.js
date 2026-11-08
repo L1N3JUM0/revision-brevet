@@ -1,6 +1,8 @@
-// Saisie d'une réponse : champ texte (avec touches ±, /, ;) ou boutons de QCM.
+// Saisie d'une réponse : champ texte (avec touches ±, /, ;), boutons de QCM, ordre à toucher,
+// texte long (réécriture, dictée avec lecture à voix haute), mots à toucher (chasse aux fautes).
 // Partagé par la page chapitre et le contrôle blanc.
 import { esc } from './dom.js';
+import { brancherDictee, htmlDictee } from './dictee.js';
 
 // HTML du champ adapté au type d'exercice. valeur : saisie à réafficher (contrôle blanc).
 export function htmlSaisie(exo, valeur = '') {
@@ -14,6 +16,17 @@ export function htmlSaisie(exo, valeur = '') {
         return `<button type="button" data-i="${i}" class="${rang >= 0 ? 'place' : ''}"><span class="rang">${rang >= 0 ? rang + 1 : ''}</span><span>${esc(it)}</span></button>`;
       }).join('')}</div>
       <button type="button" class="btn-lien" id="ordre-effacer">↺ Recommencer</button>`;
+  }
+  if (exo.type === 'fautes') {
+    const deja = /^\d+(,\d+)*$/.test(valeur) ? valeur.split(',').map(Number) : [];
+    return `<p class="doux petit">${exo.consigneFautes || 'Touche les mots qui contiennent une faute.'}</p>
+      <p class="fautes" id="fautes">${exo.mots.map((m, i) =>
+        `<button type="button" data-i="${i}" class="${deja.includes(i) ? 'choisi' : ''}">${esc(m)}</button>${esc(exo.ponct?.[i] || '')}`).join(' ')}</p>`;
+  }
+  if (exo.type === 'texte-long') {
+    const texte = valeur || exo.prerempli || '';
+    return `${exo.dictee ? htmlDictee(exo) : ''}
+      <textarea class="champ zone-redaction" id="champ" rows="${exo.lignes || 6}" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" aria-label="Ton texte" placeholder="${esc(exo.placeholder || 'Écris ici…')}">${esc(texte)}</textarea>`;
   }
   if (exo.type === 'qcm') {
     return `<div class="qcm" id="qcm">${exo.choix.map(c =>
@@ -39,9 +52,13 @@ export function htmlSaisie(exo, valeur = '') {
  */
 export function brancherSaisie(racine, { onEntree = () => {}, verrouille = () => false } = {}) {
   const champ = racine.querySelector('#champ');
+  if (typeof window !== 'undefined') window.speechSynthesis?.cancel(); // une dictée précédente se tait
+  const dictee = racine.querySelector('.dictee');
+  if (dictee) brancherDictee(dictee);
   if (champ) {
     champ.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); onEntree(); }
+      // Dans un texte long, Entrée va à la ligne (on valide avec le bouton)
+      if (e.key === 'Enter' && champ.tagName !== 'TEXTAREA') { e.preventDefault(); onEntree(); }
     });
     racine.querySelectorAll('[data-touche]').forEach(b => {
       // pointerdown + preventDefault : le champ garde le focus (clavier iOS ouvert)
@@ -85,6 +102,14 @@ export function brancherSaisie(racine, { onEntree = () => {}, verrouille = () =>
       ordre.querySelectorAll('button').forEach(b => { b.classList.remove('place'); b.querySelector('.rang').textContent = ''; });
     });
   }
+  const fautes = racine.querySelector('#fautes');
+  if (fautes) {
+    fautes.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || verrouille()) return;
+      b.classList.toggle('choisi');
+    });
+  }
   const qcm = racine.querySelector('#qcm');
   if (qcm) {
     qcm.addEventListener('click', e => {
@@ -102,6 +127,8 @@ export function lireSaisie(racine) {
       .sort((a, b) => Number(a.querySelector('.rang').textContent) - Number(b.querySelector('.rang').textContent))
       .map(b => b.dataset.i).join(',');
   }
+  const fautes = racine.querySelector('#fautes');
+  if (fautes) return [...fautes.querySelectorAll('button.choisi')].map(b => b.dataset.i).join(',');
   const champ = racine.querySelector('#champ');
   if (champ) return champ.value;
   const choisi = racine.querySelector('.qcm .choisi');

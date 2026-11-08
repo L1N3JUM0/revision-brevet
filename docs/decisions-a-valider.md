@@ -40,3 +40,22 @@ Format : **question** → choix fait / alternative.
 17. **Situations pratiques inventées** (7 au total : fausse information, vidéo truquée, laïcité, égalité filles-garçons, vote, engagement, cyberharcèlement), clairement signalées comme telles. Je n'ai pas repris d'articles de presse réels (droits d'auteur, exactitude à vérifier). Les textes de loi sont cités exactement ; pour la loi de 2022 sur le harcèlement, j'ai écrit un résumé signalé comme tel plutôt qu'une citation.
 18. **« Défense et paix »** n'a pas de situation pratique (questions d'entraînement seulement).
 19. Le chapitre « Faire vivre la démocratie » utilise la situation sur le cyberharcèlement (droits, règles et justice). Alternative : créer un chapitre « Droit et justice » à part.
+
+## Français (8 novembre 2026)
+
+20. **Programme** : Anna est en 3e en 2026-2027, elle suit donc le programme de 2020 (le nouveau programme n'arrive en 3e qu'à la rentrée 2028). Il n'existe **aucune liste nationale d'œuvres** : j'ai fait des fiches pour 23 œuvres très souvent étudiées en 3e, plus 39 auteurs et 46 citations.
+   → **À valider** : la liste des œuvres réellement étudiées en classe par Anna, pour ajouter leurs fiches (et des citations tirées de ces œuvres).
+21. **Exactitude** : seulement des faits sûrs. Les citations sont recopiées exactement. Pour les œuvres traduites (Orwell, Levi, Anne Frank…), je cite peu, car les traductions varient. J'ai écarté Rabelais des fiches d'auteurs, car sa date de naissance est incertaine. Sa citation reste.
+22. **Réécriture** : le passage est **déjà recopié** dans le champ, et l'élève le modifie. C'est plus rapide sur téléphone, alors qu'au brevet on recopie tout.
+   → Alternative : champ vide, avec tout à réécrire.
+   Avec un possesseur pluriel, « leur cœur » et « leurs cœurs » sont acceptés tous les deux. Pour « je » et « nous », le genre est précisé seulement quand il change un accord : « (un groupe de filles) ».
+23. **Correction des textes** : les accents comptent, mais pas les majuscules ni la ponctuation. « coeur » est accepté pour « cœur », car le « œ » est dur à taper sur iPhone. Une seule erreur affiche « Presque ! ».
+24. **Dictée** : elle est lue par la **synthèse vocale du navigateur** (voix française d'iOS), sans aucun service extérieur. La ponctuation est dite (« virgule », « point »), et il y a un bouton « lire plus lentement ».
+   - Les textes sont générés : 28 scènes, conjuguées à toutes les personnes et à plusieurs temps.
+   - Au niveau 3, la dictée peut aussi être le début de la dictée officielle du sujet de référence (Dumas, domaine public). Je n'ai pas repris celle du sujet n° 2 (Assouline, 2022), qui est protégée par le droit d'auteur.
+25. **Chasse aux fautes** : le nombre de fautes est annoncé. Elle n'est **pas comptée** dans le contrôle blanc par défaut (dictée décochée, car elle demande le son).
+26. **Rédaction** : il n'y a pas de correction automatique, mais une préparation pas à pas avec corrigés modèles, indices et autoévaluation (hors XP, comme en histoire). Il y a 11 sujets de réflexion, dont les 2 sujets de référence, et un sujet sur le sport collectif pour Anna. Il y a aussi 7 sujets d'imagination, dont les 2 sujets de référence.
+27. **Lire un texte** : 3 textes complets du domaine public (le Dumas du sujet de référence, « Demain, dès l'aube », « Le Dormeur du val »), avec des réponses modèles.
+   - Pas de question « texte et image » pour l'instant : il faudrait l'image (la caricature de Daumier, à chercher sur Commons comme en histoire).
+   - Je n'ai pas repris le poème de Supervielle (sujet n° 2), qui est encore protégé. Seul un vers est cité.
+28. **Pas encore de fiches « Explique-moi plus »** en français (à faire si le format plaît).

@@ -3,7 +3,7 @@
 import { creerRng, graineDepuisUrl, graineAleatoire } from '../core/rng.js';
 import { charger, sauver, profil as profilStocke } from '../core/store.js';
 import { genererExercice } from '../core/engine.js';
-import { verifier, formaterReponse, fmt, lireOrdre } from '../core/answer.js';
+import { verifier, formaterReponse, formaterSaisie, fmt } from '../core/answer.js';
 import { enregistrerResultat } from '../core/gamification.js';
 import { $, esc, fmtChrono } from './dom.js';
 import { htmlSaisie, brancherSaisie, lireSaisie } from './saisie.js';
@@ -309,9 +309,8 @@ export function demarrerControle({
     const v = q.verif;
     const statut = v.vide ? '<span class="badge">Sans réponse</span>' : q.correct ? '<span class="badge badge-ok">✓ Juste</span>' : '<span class="badge badge-ko">✗ Faux</span>';
     const unite = q.exo.unite ? ` ${esc(q.exo.unite)}` : '';
-    // Pour un ordre, on réaffiche les événements dans l'ordre choisi (et pas leurs numéros)
-    const indices = q.exo.type === 'ordre' ? lireOrdre(q.exo, q.saisie) : null;
-    const saisieLisible = indices ? indices.map(i => q.exo.items[i]).join(' → ') : q.saisie;
+    // Ordre, chasse aux fautes : on réaffiche les éléments choisis (et pas leurs numéros)
+    const saisieLisible = formaterSaisie(q.exo, q.saisie);
     return `
       <details class="carte correction-question${q.correct ? '' : ' ouverte-par-defaut'}" ${q.correct ? '' : 'open'}>
         <summary><strong>Question ${k + 1}</strong> · ${esc(q.gen.titre)} · ${q.correct ? q.points : 0}/${q.points} pt${q.points > 1 ? 's' : ''} ${statut}</summary>

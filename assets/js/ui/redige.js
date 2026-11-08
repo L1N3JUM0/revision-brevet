@@ -5,7 +5,8 @@
 //
 // Sujet produit par un module « redige » (champ du registre : redige: () => import(…)) :
 // export default { libelle, emoji, description, generer(rng, ctx) → sujet }
-// sujet = { cle, titre, intro?, documents: [{ titre, html, source }], questions: [question] }
+// sujet = { cle, titre, intro?, enTete? (HTML affiché au-dessus de chaque question : le sujet de rédaction),
+//           documents: [{ titre, html, source }], questions: [question] }
 // question = { partie, consigne, doc?, corrige,
 //   type: 'date'  → { annee, date? } : réponse courte corrigée automatiquement (l'année suffit)
 //   type: 'redige' → { phrases?: [min, max|null], lignes?: n, mots?: [[variante, …], …], repere?: bool,
@@ -79,6 +80,7 @@ export async function ecranRedige({ app, gen, urlChap, entree }) {
       <div class="jauge"><span style="width: ${Math.round((q / n) * 100)}%"></span></div>
       ${q === 0 ? `<h2 style="margin-top: 16px;">${sujet.titre}</h2>${sujet.intro ? `<p class="doux">${sujet.intro}</p>` : ''}` : ''}
       ${htmlDocuments(q === 0)}
+      ${sujet.enTete ? `<div class="en-tete-sujet">${sujet.enTete}</div>` : ''}
       <article class="carte">
         ${question.partie !== partiePrecedente || q === 0 ? `<p class="badge">${esc(question.partie)}</p>` : `<p class="doux petit">${esc(question.partie)}</p>`}
         <p class="consigne"><strong>${question.consigne}</strong></p>

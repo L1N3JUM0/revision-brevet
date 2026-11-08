@@ -772,3 +772,52 @@ body.calc-ouverte .page { padding-bottom: calc(var(--calc-hauteur, 460px) + 24px
 .doc-image { margin: 8px 0; text-align: center; }
 .doc-image img { max-width: 100%; max-height: 360px; border-radius: 10px; background: #fff1; }
 .doc-image figcaption { font-size: 12px; color: var(--texte-doux, #9aa0b4); margin-top: 4px; }
+
+/* ---------- Français ---------- */
+
+/* Chasse aux fautes : chaque mot est un bouton */
+.fautes { font-size: 18px; line-height: 1.9; margin: 10px 0 14px; }
+.fautes button {
+  min-height: 44px; padding: 4px 6px; margin: 2px 0; border-radius: 8px;
+  border: 2px solid transparent; background: var(--surface-2); color: var(--texte);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.fautes button.choisi { border-color: var(--accent); background: var(--accent-fond); }
+.fautes button:disabled { cursor: default; color: var(--texte); }
+.fautes button.bonne { border-color: var(--succes); background: var(--succes-fond); }
+.fautes button.manquee { border-color: var(--or); background: rgba(251, 191, 36, 0.14); }
+.fautes button.fausse { border-color: var(--erreur); background: var(--erreur-fond); }
+
+/* Textes à corriger (réécriture, dictée) */
+.texte-corrige { margin-top: 10px; padding: 12px; border-radius: var(--rayon-petit); background: var(--surface-2); font-size: 17px; line-height: 1.6; }
+mark.faute { background: rgba(251, 191, 36, 0.28); color: var(--texte); border-radius: 4px; padding: 0 2px; }
+.passage { font-size: 18px; line-height: 1.6; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0; margin: 10px 0; }
+.trou { display: inline-block; min-width: 64px; border-bottom: 3px solid var(--accent); text-align: center; color: var(--accent-clair); }
+.changement s { color: var(--erreur); }
+
+/* Dictée lue à voix haute */
+.dictee { margin: 6px 0 12px; }
+.dictee-groupes { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; margin-top: 10px; }
+.dictee-groupes .btn { margin: 0; }
+.case-lente { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 15px; }
+.case-lente input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* Bibliothèque : fiches d'œuvres, d'auteurs, citations */
+.onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
+.onglets button { min-height: 48px; border-radius: var(--rayon-petit); border: 2px solid var(--bord); background: var(--surface); color: var(--texte); font: inherit; font-weight: 800; cursor: pointer; }
+.onglets button.actif { border-color: var(--accent); background: var(--accent-fond); color: var(--accent-clair); }
+.filtres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.filtres button { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--bord); background: var(--surface); color: var(--texte-doux); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.filtres button.actif { border-color: var(--accent); color: var(--accent-clair); background: var(--accent-fond); }
+.fiche-livre summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: center; min-height: 48px; }
+.fiche-livre summary::-webkit-details-marker { display: none; }
+.fiche-livre summary .corps { flex: 1; display: flex; flex-direction: column; }
+.fiche-livre[open] summary { margin-bottom: 8px; }
+.fiche-livre h4 { margin: 14px 0 6px; color: var(--accent-clair); font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em; }
+.fiche-livre ul, .fiche-livre ol { padding-left: 20px; margin: 4px 0; }
+.fiche-livre li { margin: 4px 0; }
+.citation { margin: 8px 0; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; font-style: italic; }
+.citation .ref { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: var(--texte-doux); }
+.vers { white-space: pre-line; }
+.en-tete-sujet { margin: 10px 0; }
+.en-tete-sujet .passage { margin: 0 0 6px; font-weight: 600; }

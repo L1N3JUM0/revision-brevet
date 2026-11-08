@@ -31,7 +31,11 @@
   </main>
 
   <script type="module">
-    import { testerGenerateur, testerSaisie, testerCalculatrice, testerBanquesHistoire, testerBanquesSciences, testerFiches, testerSujetsRediges, testerReperesEtudes, testerImages } from './verifications.js';
+    import { testerGenerateur, testerSaisie, testerCalculatrice, testerBanquesHistoire, testerBanquesSciences, testerFiches, testerSujetsRediges, testerReperesEtudes, testerImages, testerConjugaison, testerPhrases, testerComparaison, testerIdentifiants } from './verifications.js';
+    import { chargerTous as chargerFrancais, chargerBanques as banquesFrancais, CHAPITRES as CH_FR } from '../francais/chapitres.js';
+    import { conjuguer, accorderParticipe } from '../francais/langue/conjugaison.js';
+    import { rendre } from '../francais/langue/phrases.js';
+    import { verifier } from '../assets/js/core/answer.js';
     import { IMAGES } from '../histoire/images/images.js';
     import { exoImage } from '../histoire/generators/fabrique.js';
     import { analyserReponse } from '../assets/js/core/redaction.js';
@@ -71,15 +75,20 @@
       blocUnitaire('Images d’histoire', testerImages(IMAGES, exoImage)) +
       blocUnitaire('Banques de géographie', testerBanquesSciences(await banquesGeo(), ['reperes', 'g1', 'g2', 'g3'])) +
       blocUnitaire('Banques d’EMC', testerBanquesSciences(await banquesEmc(), ['emc'])) +
+      blocUnitaire('Français : conjugaison (table de référence)', testerConjugaison(conjuguer, accorderParticipe)) +
+      blocUnitaire('Français : moteur de phrases (accords, élisions)', testerPhrases(rendre)) +
+      blocUnitaire('Français : comparaison de textes (réécriture, dictée)', testerComparaison(verifier)) +
+      blocUnitaire('Banques de français', testerBanquesSciences(await banquesFrancais(), ['francais'])) +
+      blocUnitaire('Identifiants des chapitres', testerIdentifiants([CH_MATHS, CH_SCIENCES, CH_HISTOIRE, CH_GEO, CH_EMC, CH_FR])) +
       blocUnitaire('Fiches « Explique-moi plus »', testerFiches(await Promise.all([...CH_MATHS, ...CH_SCIENCES].filter(c => c.approfondir)
         .map(async c => ({ gen: (await c.charger()).default, fiche: (await c.approfondir()).default }))))) +
-      blocUnitaire('Sujets rédigés (étude de document…)', testerSujetsRediges(await Promise.all([...CH_HISTOIRE, ...CH_GEO, ...CH_EMC].filter(c => c.redige)
+      blocUnitaire('Sujets rédigés (étude de document…)', testerSujetsRediges(await Promise.all([...CH_HISTOIRE, ...CH_GEO, ...CH_EMC, ...CH_FR].filter(c => c.redige)
         .map(async c => ({ id: c.id, module: (await c.redige()).default, evenements: BANQUES_HISTOIRE.flatMap(b => b.evenements) }))), analyserReponse)) +
       blocUnitaire('Étude de document : repères liés aux documents', testerReperesEtudes(await Promise.all(CH_HISTOIRE.filter(c => c.redige)
         .map(async c => ({ id: c.id, module: (await c.redige()).default }))), repereUtilisable));
 
     // Générateurs
-    const gens = [...await chargerTous(), ...await chargerSciences(), ...await chargerHistoire(), ...await chargerGeo(), ...await chargerEmc()];
+    const gens = [...await chargerTous(), ...await chargerSciences(), ...await chargerHistoire(), ...await chargerGeo(), ...await chargerEmc(), ...await chargerFrancais()];
     const zone = document.getElementById('generateurs');
     let total = 0;
     for (const gen of gens) {
