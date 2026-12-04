@@ -187,6 +187,7 @@ Les chapitres sont déclarés dans `maths/chapitres.js` (`charger: () => import(
 10. **Scratch** : afficher un script de blocs (avancer, tourner, répéter, aller à x/y) et demander la case ou les coordonnées d'arrivée du lutin sur un quadrillage ou un repère.
 11. **Constructions géométriques** : fiches méthode animées étape par étape, défi « sur papier » et autocorrection par checklist (non vérifiable automatiquement).
 12. **Contrôle blanc** couvrant tous les chapitres ci-dessus.
+13. **Trigonométrie** (fait) : côtés adjacent/opposé/hypoténuse, cos/sin/tan, calcul de longueurs et d'angles (`maths/generators/trigonometrie.js`, angles en degrés, calculatrice avec sin/cos/tan et touche 2nde pour les réciproques).
 
 Les points 1 à 8 et 12 sont prioritaires avant jeudi soir. Les points 9 à 11 peuvent suivre.
 

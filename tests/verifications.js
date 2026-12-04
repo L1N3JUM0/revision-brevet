@@ -31,10 +31,19 @@ export function evaluerExpression(txt) {
     .replace(/÷/g, '/')
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/ /g, '');
-  // Seuls les chiffres, opérations, parenthèses, carrés et racines sont autorisés
-  if (!/^[\d\s+\-*/().²√]+$/.test(js)) throw new Error('expression non reconnue : ' + txt);
-  const final = js.replace(/²/g, '**2').replace(/√/g, 'Math.sqrt');
-  return Function(`"use strict"; return (${final});`)();
+  // Trigonométrie en degrés : sin(35), cos⁻¹(7÷9)…
+  const trigo = js
+    .replace(/(sin|cos|tan)⁻¹\(/g, 'arc_$1(')
+    .replace(/(?<!_)(sin|cos|tan)\(/g, 'deg_$1(');
+  // Seuls les chiffres, opérations, parenthèses, carrés, racines et fonctions de trigonométrie sont autorisés
+  if (!/^[\d\s+\-*/().²√]+$/.test(trigo.replace(/(arc|deg)_(sin|cos|tan)/g, ''))) throw new Error('expression non reconnue : ' + txt);
+  const final = trigo.replace(/²/g, '**2').replace(/√/g, 'Math.sqrt');
+  const D = Math.PI / 180;
+  const fonctions = {
+    deg_sin: x => Math.sin(x * D), deg_cos: x => Math.cos(x * D), deg_tan: x => Math.tan(x * D),
+    arc_sin: x => Math.asin(x) / D, arc_cos: x => Math.acos(x) / D, arc_tan: x => Math.atan(x) / D
+  };
+  return Function(...Object.keys(fonctions), `"use strict"; return (${final});`)(...Object.values(fonctions));
 }
 
 function valeurNumerique(exo) {
@@ -257,7 +266,17 @@ export function testerCalculatrice(evaluer, formaterResultat) {
     ['1,2,3', 'Erreur de syntaxe'],
     ['(2))', 'Parenthèse en trop'],
     ['', 'Rien à calculer'],
-    ['2;3', 'Erreur de syntaxe']
+    ['2;3', 'Erreur de syntaxe'],
+    ['sin(30)', '0,5'],              // trigonométrie en degrés
+    ['cos(60)', '0,5'],
+    ['tan(45)', '1'],
+    ['sin⁻¹(0,5)', '30'],
+    ['cos⁻¹(0,6)', '53,13010235'],
+    ['tan⁻¹(1)', '45'],
+    ['6×sin(35)', '3,441458618'],
+    ['sin⁻¹(3÷5', '36,86989765'],      // parenthèse fermée automatiquement
+    ['sin⁻¹(2)', 'Valeur impossible (entre −1 et 1)'],
+    ['tan(90)', 'Tangente impossible (90°)']
   ];
   return cas.map(([expr, attendu]) => {
     let obtenu;

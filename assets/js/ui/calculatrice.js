@@ -26,6 +26,9 @@ function jetons(texte) {
       continue;
     }
     if (s.startsWith('Ans', i)) { t.push({ type: 'ans' }); i += 3; continue; }
+    // Trigonométrie (degrés) : sin, cos, tan et leurs réciproques sin⁻¹, cos⁻¹, tan⁻¹
+    const fn = /^(sin|cos|tan)(⁻¹)?/.exec(s.slice(i));
+    if (fn) { t.push({ type: 'fn', v: fn[1] + (fn[2] ? 'inv' : '') }); i += fn[0].length; continue; }
     const ops = { '+': '+', '−': '-', '-': '-', '×': '*', '*': '*', '÷': '/', '/': '/' };
     if (c in ops) { t.push({ type: 'op', v: ops[c] }); i++; continue; }
     if (c === '(' || c === ')' || c === '²' || c === '√') { t.push({ type: c }); i++; continue; }
@@ -66,7 +69,7 @@ export function evaluer(texte, ans = 0) {
           if (d === 0) throw new ErreurCalcul('Division par zéro');
           v /= d;
         } else v *= d;
-      } else if (voir() && ['nombre', 'ans', '(', '√'].includes(voir().type)) {
+      } else if (voir() && ['nombre', 'ans', '(', '√', 'fn'].includes(voir().type)) {
         v *= puissance(); // multiplication implicite : 2(3+1), 3√(2)
       } else break;
     }
@@ -104,6 +107,11 @@ export function evaluer(texte, ans = 0) {
       if (v < 0) throw new ErreurCalcul('Racine d\'un nombre négatif');
       return Math.sqrt(v);
     }
+    if (j.type === 'fn') {
+      i++;
+      const v = est('(') ? primaire() : puissance();
+      return fonctionTrigo(j.v, v);
+    }
     throw new ErreurCalcul(j.type === 'op' ? 'Calcul incomplet' : 'Erreur de syntaxe');
   }
 
@@ -111,6 +119,21 @@ export function evaluer(texte, ans = 0) {
   if (i < t.length) throw new ErreurCalcul(est(')') ? 'Parenthèse en trop' : 'Erreur de syntaxe');
   if (!Number.isFinite(v)) throw new ErreurCalcul('Résultat trop grand');
   return v;
+}
+
+// Fonctions trigonométriques en degrés (les angles de 3e sont en degrés)
+function fonctionTrigo(nom, v) {
+  const rad = x => (x * Math.PI) / 180;
+  const deg = x => (x * 180) / Math.PI;
+  if (nom === 'sin') return Math.sin(rad(v));
+  if (nom === 'cos') return Math.cos(rad(v));
+  if (nom === 'tan') {
+    if (Math.abs(Math.cos(rad(v))) < 1e-12) throw new ErreurCalcul('Tangente impossible (90°)');
+    return Math.tan(rad(v));
+  }
+  if (nom === 'taninv') return deg(Math.atan(v));
+  if (Math.abs(v) > 1) throw new ErreurCalcul('Valeur impossible (entre −1 et 1)');
+  return deg(nom === 'sininv' ? Math.asin(v) : Math.acos(v));
 }
 
 // Résultat à la française, 10 chiffres significatifs au plus
@@ -123,6 +146,7 @@ export function formaterResultat(x) {
 // ---------- Interface ----------
 
 const TOUCHES = [
+  ['sin', 'fn:sin', 'Sinus'], ['cos', 'fn:cos', 'Cosinus'], ['tan', 'fn:tan', 'Tangente'], ['2nde', 'seconde', 'Touche seconde : sinus, cosinus, tangente réciproques', 2],
   ['C', 'effacer-tout', 'Tout effacer'], ['⌫', 'retour', 'Effacer'], ['(', '('], [')', ')'], ['÷', '÷', 'Divisé par'],
   ['x²', '²', 'Au carré'], ['7', '7'], ['8', '8'], ['9', '9'], ['×', '×', 'Multiplié par'],
   ['√', '√(', 'Racine carrée'], ['4', '4'], ['5', '5'], ['6', '6'], ['−', '−', 'Moins'],
@@ -131,6 +155,7 @@ const TOUCHES = [
 ];
 
 const OPERATEURS = ['+', '−', '×', '÷', '²'];
+const FONCTIONS_TRIGO = ['sin', 'cos', 'tan'];
 
 /**
  * Monte la calculatrice dans la page. Renvoie { ouvrir, fermer, detruire }.
@@ -141,6 +166,7 @@ export function monterCalculatrice() {
   let expr = '';
   let apresEgal = false;
   let message = '';
+  let seconde = false; // touche « 2nde » : sin⁻¹, cos⁻¹, tan⁻¹ (angle à partir d'un rapport)
 
   const bouton = document.createElement('button');
   bouton.className = 'calc-bouton';
@@ -166,7 +192,7 @@ export function monterCalculatrice() {
     <div class="calc-touches">
       ${TOUCHES.map(([libelle, action, aria, largeur]) =>
         `<button type="button" data-action="${action}"${aria ? ` aria-label="${aria}"` : ''}
-          class="${action === 'egal' ? 'calc-egal' : OPERATEURS.includes(action) || action === '√(' ? 'calc-op' : ['effacer-tout', 'retour'].includes(action) ? 'calc-effacer' : ''}"
+          class="${action === 'egal' ? 'calc-egal' : OPERATEURS.includes(action) || action === '√(' ? 'calc-op' : action.startsWith('fn:') || action === 'seconde' ? 'calc-trigo' : ['effacer-tout', 'retour'].includes(action) ? 'calc-effacer' : ''}"
           ${largeur ? `style="grid-column: span ${largeur}"` : ''}>${libelle}</button>`).join('')}
     </div>`;
 
@@ -187,6 +213,11 @@ export function monterCalculatrice() {
     $('.calc-historique').innerHTML = memoire.historique.map((h, k) =>
       `<li><button type="button" data-histo="${k}" aria-label="Réutiliser ${formaterResultat(h.res)}">
         <span>${echapper(h.expr)}</span><strong>= ${formaterResultat(h.res)}</strong></button></li>`).join('');
+    panneau.querySelectorAll('[data-action^="fn:"]').forEach(b => {
+      const nom = b.dataset.action.slice(3);
+      b.textContent = nom + (seconde ? '⁻¹' : '');
+    });
+    $('[data-action="seconde"]').classList.toggle('actif', seconde);
     const ecran = $('.calc-expr');
     ecran.scrollLeft = ecran.scrollWidth;
   }
@@ -222,10 +253,16 @@ export function monterCalculatrice() {
       if (apresEgal) { apresEgal = false; }
       else if (expr.endsWith('Ans')) expr = expr.slice(0, -3);
       else if (expr.endsWith('√(')) expr = expr.slice(0, -2);
+      else if (/(sin|cos|tan)(⁻¹)?\($/.test(expr)) expr = expr.replace(/(sin|cos|tan)(⁻¹)?\($/, '');
       else expr = expr.slice(0, -1);
       message = '';
     } else if (a === 'egal') calculer();
-    else inserer(a);
+    else if (a === 'seconde') seconde = !seconde;
+    else if (a.startsWith('fn:')) {
+      const nom = a.slice(3);
+      inserer(nom + (seconde ? '⁻¹' : '') + '(');
+      seconde = false;
+    } else inserer(a);
     afficher();
   }
 

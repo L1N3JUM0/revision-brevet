@@ -632,6 +632,8 @@ body.calc-ouverte .page { padding-bottom: calc(var(--calc-hauteur, 460px) + 24px
 .calc-touches .calc-op { background: var(--accent-fond); color: var(--accent-clair); }
 .calc-touches .calc-effacer { color: var(--erreur); }
 .calc-touches .calc-egal { background: var(--accent); color: #fff; }
+.calc-touches .calc-trigo { font-size: 18px; color: var(--accent-clair); }
+.calc-touches .calc-trigo.actif { background: var(--accent); color: #fff; }
 
 /* Petites touches dessinées dans le cours (« À la calculatrice ») */
 .touche-calc {

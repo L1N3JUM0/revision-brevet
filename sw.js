@@ -4,7 +4,7 @@
 // VERSION et FICHIERS sont mis à jour par : node tests/verifier-sw.mjs --maj
 // (à lancer avant chaque commit ; sans --maj, le script vérifie seulement).
 
-const VERSION = '3d66ac796603';
+const VERSION = 'b520173658a1';
 const CACHE = `revision-brevet-${VERSION}`;
 const DELAI_RESEAU = 4000; // ms avant de se rabattre sur le cache
 
@@ -160,6 +160,7 @@ const FICHIERS = [
   'maths/approfondir/relatifs.js',
   'maths/approfondir/scratch.js',
   'maths/approfondir/thales.js',
+  'maths/approfondir/trigonometrie.js',
   'maths/approfondir/vitesses.js',
   'maths/chapitre.html',
   'maths/chapitres.js',
@@ -173,6 +174,7 @@ const FICHIERS = [
   'maths/generators/relatifs.js',
   'maths/generators/scratch.js',
   'maths/generators/thales.js',
+  'maths/generators/trigonometrie.js',
   'maths/generators/vitesses.js',
   'maths/index.html',
   'sciences/approfondir/acides-bases.js',
